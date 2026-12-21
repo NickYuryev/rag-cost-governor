@@ -1,10 +1,40 @@
-{"id": "q01", "question": "What was Microsoft Cloud revenue in fiscal 2024?", "expected_doc": "msft-10k-2024", "expected_numbers": ["137.4"]}
-{"id": "q02", "question": "By what percentage did Microsoft's Server products and cloud services revenue increase in fiscal 2024?", "expected_doc": "msft-10k-2024", "expected_numbers": ["22"]}
-{"id": "q03", "question": "What were Google Services revenues in 2024?", "expected_doc": "googl-10k-2024", "expected_numbers": ["305.6"]}
-{"id": "q04", "question": "By what percentage did Google Cloud revenues grow in 2024?", "expected_doc": "googl-10k-2024", "expected_numbers": ["31"]}
-{"id": "q05", "question": "List the top risk factors Microsoft mentions in Item 1A.", "expected_doc": "msft-10k-2024", "expected_numbers": []}
-{"id": "q06", "question": "What is Microsoft's gross margin in fiscal 2024?", "expected_doc": "msft-10k-2024", "expected_numbers": []}
-{"id": "q07", "question": "What did Google say about artificial intelligence investments in 2024?", "expected_doc": "googl-10k-2024", "expected_numbers": []}
-{"id": "q08", "question": "How much did Alphabet spend on research and development in 2024?", "expected_doc": "googl-10k-2024", "expected_numbers": []}
-{"id": "q09", "question": "What was Google Cloud revenue in 2024 in US dollars?", "expected_doc": "googl-10k-2024", "expected_numbers": ["43.2"]}
-{"id": "q10", "question": "Did Microsoft report Server products and cloud services revenue growth of 22%?", "expected_doc": "msft-10k-2024", "expected_numbers": ["22"]}
+{"id": "lookup-1", "kind": "lookup", "question": "What was Adobe's total revenue for fiscal 2025?", "filings": ["adbe-10k-fy2025"], "value": 23769000000.0, "year_end": "2025-11"}
+{"id": "lookup-2", "kind": "lookup", "question": "How much did Cisco spend on research and development in fiscal 2026?", "filings": ["csco-10k-fy2026"], "value": 9563000000.0, "year_end": "2026-07"}
+{"id": "lookup-3", "kind": "lookup", "question": "What was Costco's net income in fiscal 2026?", "filings": ["cost-10k-fy2026"], "value": 9226000000.0, "year_end": "2026-08"}
+{"id": "lookup-4", "kind": "lookup", "question": "What was AMD's operating income in 2025?", "filings": ["amd-10k-fy2025"], "value": 3694000000.0, "year_end": "2025-12"}
+{"id": "lookup-5", "kind": "lookup", "question": "What was Meta's diluted earnings per share in 2025?", "filings": ["meta-10k-fy2025"], "value": 23.49, "year_end": "2025-12"}
+{"id": "lookup-6", "kind": "lookup", "question": "What were Tesla's total assets at the end of 2025?", "filings": ["tsla-10k-fy2025"], "value": 137806000000.0, "year_end": "2025-12"}
+{"id": "lookup-7", "kind": "lookup", "question": "How much cash did Netflix generate from operating activities in 2025?", "filings": ["nflx-10k-fy2025"], "value": 10149273000.0, "year_end": "2025-12"}
+{"id": "lookup-8", "kind": "lookup", "question": "What was the net income or loss attributable to Intel in 2025?", "filings": ["intc-10k-fy2025"], "value": -267000000.0, "year_end": "2025-12"}
+{"id": "year-1", "kind": "year", "question": "What was Microsoft's capital expenditure (cash paid for property and equipment) in fiscal 2025?", "filings": ["msft-10k-fy2025", "msft-10k-fy2026"], "value": 64551000000.0, "year_end": "2025-06"}
+{"id": "year-2", "kind": "year", "question": "What was NVIDIA's revenue in fiscal 2025?", "filings": ["nvda-10k-fy2025", "nvda-10k-fy2026"], "value": 130497000000.0, "year_end": "2025-01"}
+{"id": "year-3", "kind": "year", "question": "What was Walmart's operating income for fiscal 2025?", "filings": ["wmt-10k-fy2025", "wmt-10k-fy2026"], "value": 29348000000.0, "year_end": "2025-01"}
+{"id": "year-4", "kind": "year", "question": "What was Salesforce's net income in fiscal 2024?", "filings": ["crm-10k-fy2024", "crm-10k-fy2025", "crm-10k-fy2026"], "value": 4136000000.0, "year_end": "2024-01"}
+{"id": "year-5", "kind": "year", "question": "What was Nike's total revenue in fiscal 2024?", "filings": ["nke-10k-fy2024", "nke-10k-fy2025", "nke-10k-fy2026"], "value": 51362000000.0, "year_end": "2024-05"}
+{"id": "year-6", "kind": "year", "question": "How much did Oracle spend on capital expenditures in fiscal 2025?", "filings": ["orcl-10k-fy2025", "orcl-10k-fy2026"], "value": 21215000000.0, "year_end": "2025-05"}
+{"id": "segment-1", "kind": "segment", "question": "What was Google Cloud's operating income in 2025?", "filings": ["googl-10k-fy2025"], "value": 13910000000.0, "year_end": "2025-12"}
+{"id": "segment-2", "kind": "segment", "question": "What was Amazon Web Services' operating income in 2025?", "filings": ["amzn-10k-fy2025"], "value": 45606000000.0, "year_end": "2025-12"}
+{"id": "segment-3", "kind": "segment", "question": "What was Apple's iPhone revenue in fiscal 2026?", "filings": ["aapl-10k-fy2026"], "value": 254098000000.0, "year_end": "2026-09"}
+{"id": "segment-4", "kind": "segment", "question": "What was Microsoft's Intelligent Cloud revenue in fiscal 2026?", "filings": ["msft-10k-fy2026"], "value": 137791000000.0, "year_end": "2026-06"}
+{"id": "segment-5", "kind": "segment", "question": "What was AMD's Data Center segment revenue in 2025?", "filings": ["amd-10k-fy2025"], "value": 16635000000.0, "year_end": "2025-12"}
+{"id": "restated-1", "kind": "restated", "question": "What was NVIDIA's diluted EPS for fiscal 2024, on today's share count?", "filings": ["nvda-10k-fy2025", "nvda-10k-fy2026"], "value": 1.19, "year_end": "2024-01"}
+{"id": "restated-2", "kind": "restated", "question": "What was Netflix's diluted EPS for 2024, adjusted for its later stock split?", "filings": ["nflx-10k-fy2025"], "value": 1.98, "year_end": "2024-12"}
+{"id": "restated-3", "kind": "restated", "question": "What was Microsoft's Intelligent Cloud revenue in fiscal 2024, under its current segment structure?", "filings": ["msft-10k-fy2025", "msft-10k-fy2026"], "value": 87464000000.0, "year_end": "2024-06"}
+{"id": "restated-4", "kind": "restated", "question": "What was Netflix's diluted EPS for 2023, adjusted for its later stock split?", "filings": ["nflx-10k-fy2025"], "value": 1.2, "year_end": "2023-12"}
+{"id": "compare-1", "kind": "compare", "question": "Which of Microsoft, Alphabet, Amazon and Meta had the highest capital expenditure in its fiscal 2025, and how much was it?", "filings": ["msft-10k-fy2026", "googl-10k-fy2025", "amzn-10k-fy2025", "meta-10k-fy2025"], "value": 131819000000.0, "year_end": "2025-12", "company": "Amazon"}
+{"id": "compare-2", "kind": "compare", "question": "Which of Apple, NVIDIA and Broadcom had the highest net income in its fiscal 2026, and how much was it?", "filings": ["aapl-10k-fy2026", "nvda-10k-fy2026", "avgo-10k-fy2026"], "value": 132175000000.0, "year_end": "2026-09", "company": "Apple"}
+{"id": "compare-3", "kind": "compare", "question": "Which of Nike, Starbucks and Disney had the lowest net income in its fiscal 2026, and how much was it?", "filings": ["nke-10k-fy2026", "sbux-10k-fy2026", "dis-10k-fy2026"], "value": 2526700000.0, "year_end": "2026-09", "company": "Starbucks"}
+{"id": "compare-4", "kind": "compare", "question": "Which of AMD, Intel and Cisco spent the most on R&D in its fiscal 2025, and how much?", "filings": ["amd-10k-fy2025", "intc-10k-fy2025", "csco-10k-fy2026"], "value": 13774000000.0, "year_end": "2025-12", "company": "Intel"}
+{"id": "compare-5", "kind": "compare", "question": "Which of Walmart, Costco and Amazon had the highest operating income in its fiscal 2025, and how much was it?", "filings": ["wmt-10k-fy2026", "cost-10k-fy2026", "amzn-10k-fy2025"], "value": 79975000000.0, "year_end": "2025-12", "company": "Amazon"}
+{"id": "growth-1", "kind": "growth", "question": "What was Microsoft's compound annual revenue growth rate from fiscal 2022 to fiscal 2026, in percent?", "filings": ["msft-10k-fy2024", "msft-10k-fy2026"], "value": 13.74, "year_end": "2026-06"}
+{"id": "growth-2", "kind": "growth", "question": "By what percentage did NVIDIA's revenue grow from fiscal 2025 to fiscal 2026?", "filings": ["nvda-10k-fy2026"], "value": 65.47, "year_end": "2026-01"}
+{"id": "growth-3", "kind": "growth", "question": "What was Oracle's compound annual revenue growth rate from fiscal 2022 to fiscal 2026, in percent?", "filings": ["orcl-10k-fy2024", "orcl-10k-fy2026"], "value": 12.24, "year_end": "2026-05"}
+{"id": "growth-4", "kind": "growth", "question": "By what percentage did Meta's R&D spending change from 2024 to 2025?", "filings": ["meta-10k-fy2025"], "value": 30.77, "year_end": "2025-12"}
+{"id": "missing-1", "kind": "missing", "question": "How much revenue in dollars did Microsoft report for Azure alone in fiscal 2026?", "filings": ["msft-10k-fy2026"], "not_disclosed": true}
+{"id": "missing-2", "kind": "missing", "question": "How many iPhones did Apple sell in fiscal 2026?", "filings": ["aapl-10k-fy2026"], "not_disclosed": true}
+{"id": "missing-3", "kind": "missing", "question": "What was Tesla's revenue from the Cybertruck alone in 2025?", "filings": ["tsla-10k-fy2025"], "not_disclosed": true}
+{"id": "text-1", "kind": "text", "question": "What were Oracle's remaining performance obligations at the end of fiscal 2026?", "filings": ["orcl-10k-fy2026"], "words": ["638"]}
+{"id": "text-2", "kind": "text", "question": "In its 2025 10-K, what useful life did Meta adopt for most of its servers from January 2025?", "filings": ["meta-10k-fy2025"], "words": ["5.5"]}
+{"id": "text-3", "kind": "text", "question": "Which US government department signed a warrant and common stock agreement with Intel in August 2025?", "filings": ["intc-10k-fy2025"], "words": ["commerce"]}
+{"id": "text-4", "kind": "text", "question": "What does Microsoft's fiscal 2026 10-K say could happen if it overestimates demand for AI capacity? Quote the passage.", "filings": ["msft-10k-fy2026"], "words": ["underutilization", "impairment"]}
+{"id": "text-5", "kind": "text", "question": "What did Starbucks do with its retail operations in China in fiscal 2026?", "filings": ["sbux-10k-fy2026"], "words": ["joint venture"]}

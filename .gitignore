@@ -19,3 +19,5 @@ eval/results/*.json
 eval/results/*.tmp
 
 .DS_Store
+data/
+eval/results/planted.csv

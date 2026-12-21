@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filing check</title>
+<style>
+:root{
+  --paper:#fbfaf7; --ink:#1d2127; --soft:#5d636d; --line:#dcd9d1; --field:#fff; --act:#1f4e79; --act-ink:#fff;
+  --ok:#1c6b3f; --ok-bg:#dff0e4; --bad:#a3261d; --bad-bg:#fbe0dc; --old:#82520a; --old-bg:#fbeac9; --unk:#4d535d; --unk-bg:#e8e7e3;
+  --text:ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif; --read:Charter,"Iowan Old Style",Georgia,serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#17191c; --ink:#e9e7e2; --soft:#a3a7ae; --line:#363a40; --field:#1f2226; --act:#8fbce6; --act-ink:#10202f;
+  --ok:#8fd6a9; --ok-bg:#1d3a28; --bad:#ffa79d; --bad-bg:#4a211d; --old:#f0c477; --old-bg:#42311a; --unk:#c2c5ca; --unk-bg:#34383d;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--text)}
+main{max-width:1180px;margin:0 auto;padding:32px 24px 64px}
+h1{font-size:26px;line-height:1.2;margin:0 0 4px;text-wrap:balance}
+h2{font-size:17px;margin:0 0 12px}
+p{margin:0}
+.lead{color:var(--soft);max-width:62ch}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:28px;align-items:start}
+@media (max-width:820px){.work{grid-template-columns:minmax(0,1fr)}}
+textarea,.draft{width:100%;min-height:340px;padding:16px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:inherit;font:18px/1.65 var(--read)}
+textarea{resize:vertical;display:block}
+.draft{white-space:pre-wrap;overflow-wrap:break-word}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;align-items:center}
+button{font:600 15px/1 var(--text);padding:12px 18px;border-radius:6px;border:1px solid var(--act);background:var(--act);color:var(--act-ink);cursor:pointer}
+button.plain{background:none;color:var(--act)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+mark{color:inherit;background:var(--unk-bg);border-radius:3px;padding:1px 3px;cursor:pointer;border-bottom:2px solid var(--unk)}
+mark.confirmed{background:var(--ok-bg);border-color:var(--ok)}
+mark.wrong{background:var(--bad-bg);border-color:var(--bad)}
+mark.outdated,mark.unclear{background:var(--old-bg);border-color:var(--old)}
+ol{list-style:none;margin:0;padding:0}
+li{padding:14px 10px;border-top:1px solid var(--line);scroll-margin:20px}
+li.on{background:var(--unk-bg)}
+.top{display:flex;gap:12px;justify-content:space-between;align-items:baseline}
+.amount{font-weight:650;font-variant-numeric:tabular-nums}
+.status{font-weight:650;white-space:nowrap}
+.confirmed .status{color:var(--ok)} .wrong .status{color:var(--bad)}
+.outdated .status,.unclear .status{color:var(--old)} .unconfirmed .status{color:var(--unk)}
+a{color:var(--act)}
+.small{color:var(--soft);font-size:14px}
+.error{color:var(--bad);font-weight:600}
+details{margin-top:36px;color:var(--soft);font-size:15px;max-width:90ch}
+summary{cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1>Check the numbers before you sign off</h1>
+  <p class="lead">Paste a draft about a US company. Each figure is compared with what the company filed with the SEC.</p>
+  <div class="work">
+    <section aria-label="Draft">
+      <textarea id="input" aria-label="Draft to check" placeholder="Paste your draft here" spellcheck="false"></textarea>
+      <div id="marked" class="draft" hidden></div>
+      <div class="row">
+        <button id="go">Check numbers</button>
+        <button id="edit" class="plain" hidden>Edit draft</button>
+        <button id="example" class="plain">Try an example</button>
+      </div>
+    </section>
+    <section aria-live="polite">
+      <h2 id="summary">Results</h2>
+      <p id="note" class="small">Nothing checked yet.</p>
+      <ol id="list"></ol>
+    </section>
+  </div>
+  <details><summary>What can be checked</summary>
+    <p>Full-year figures for <span id="companies"></span>: revenue, costs, profit, cash flow, R&amp;D, capital expenditure, earnings per share, assets and cash, for the whole company or a reported segment. Quarterly and adjusted figures are marked as not confirmed.</p>
+  </details>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const WORD = {confirmed:"Confirmed", wrong:"Wrong", outdated:"Out of date", unclear:"Needs detail", unconfirmed:"Can't confirm"};
+const ORDER = ["wrong","outdated","unclear","unconfirmed","confirmed"];
+let example = "";
+
+function show(editing){
+  $("input").hidden = !editing; $("go").hidden = !editing; $("example").hidden = !editing;
+  $("marked").hidden = editing; $("edit").hidden = editing;
+}
+function pick(i, scroll){
+  document.querySelectorAll("li.on").forEach(e => e.classList.remove("on"));
+  const li = document.querySelector(`li[data-i="${i}"]`);
+  if (li){ li.classList.add("on"); if (scroll) li.scrollIntoView({block:"nearest"}); }
+}
+function mark(draft, verdicts){
+  // Find each figure inside its own sentence, so a repeated number is marked in the right place
+  const spots = [];
+  verdicts.forEach((v,i) => {
+    const s = draft.indexOf(v.claim.sentence);
+    if (s < 0) return;
+    let at = draft.indexOf(v.claim.amount, s);
+    while (at >= 0 && spots.some(p => at < p.end && at + v.claim.amount.length > p.at)) at = draft.indexOf(v.claim.amount, at + 1);
+    if (at >= 0 && at < s + v.claim.sentence.length) spots.push({at, end: at + v.claim.amount.length, i, status: v.status});
+  });
+  spots.sort((a,b) => a.at - b.at);
+  const box = $("marked"); box.replaceChildren(); let pos = 0;
+  for (const p of spots){
+    box.append(draft.slice(pos, p.at));
+    const m = document.createElement("mark");
+    m.className = p.status; m.textContent = draft.slice(p.at, p.end); m.tabIndex = 0;
+    m.setAttribute("role","button"); m.setAttribute("aria-label", `${m.textContent}: ${WORD[p.status]}`);
+    m.onclick = () => pick(p.i, true);
+    m.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); pick(p.i, true); } };
+    box.append(m); pos = p.end;
+  }
+  box.append(draft.slice(pos));
+}
+function render(draft, data){
+  const n = s => data.verdicts.filter(v => v.status === s).length;
+  const bad = n("wrong") + n("outdated");
+  $("summary").textContent = !data.verdicts.length ? "No figures found to check"
+    : bad ? `${bad} of ${data.verdicts.length} figures need fixing` : `No errors found in ${data.verdicts.length} figures`;
+  const open = n("unclear") + n("unconfirmed");
+  const notes = [];
+  if (open) notes.push(`${open} could not be settled.`);
+  if (data.missed.length) notes.push(`Not checked: ${data.missed.join(", ")}.`);
+  $("note").className = "small"; $("note").textContent = notes.join(" ");
+  const list = $("list"); list.replaceChildren();
+  data.verdicts.map((v,i) => ({v,i})).sort((a,b) => ORDER.indexOf(a.v.status) - ORDER.indexOf(b.v.status)).forEach(({v,i}) => {
+    const li = document.createElement("li"); li.className = v.status; li.dataset.i = i;
+    const top = document.createElement("div"); top.className = "top";
+    const a = document.createElement("span"); a.className = "amount";
+    const what = v.claim.metric === "other" ? "" : [v.claim.segment, v.claim.metric].filter(Boolean).join(" ") + (v.claim.growth ? " growth" : "");
+    a.textContent = [v.claim.amount, what].filter(Boolean).join(", ");
+    const s = document.createElement("span"); s.className = "status"; s.textContent = WORD[v.status];
+    top.append(a, s);
+    const p = document.createElement("p"); p.textContent = v.reason;
+    li.append(top, p);
+    if (v.source.startsWith("https://www.sec.gov/")){
+      const l = document.createElement("a"); l.href = v.source; l.target = "_blank"; l.rel = "noopener"; l.textContent = "See it in the filing";
+      li.append(l);
+    }
+    list.append(li);
+  });
+  mark(draft, data.verdicts); show(false);
+}
+$("go").onclick = async () => {
+  const draft = $("input").value, b = $("go");
+  if (!draft.trim()){ $("input").focus(); return; }
+  b.disabled = true; b.textContent = "Checking";
+  try {
+    const r = await fetch("/api/check", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({draft})});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+    render(draft, data);
+  } catch (e) {
+    $("summary").textContent = "Results"; $("list").replaceChildren();
+    $("note").className = "error"; $("note").textContent = e instanceof TypeError ? "The checker is not running. Start it again and retry." : e.message;
+  } finally { b.disabled = false; b.textContent = "Check numbers"; }
+};
+$("edit").onclick = () => { show(true); $("input").focus(); };
+$("example").onclick = () => { $("input").value = example; $("go").click(); };
+fetch("/api/info").then(r => r.json()).then(d => {
+  example = d.example;
+  $("companies").textContent = d.companies.map(c => c.company).join(", ");
+});
+</script>
+</body>
+</html>

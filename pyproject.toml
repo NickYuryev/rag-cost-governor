@@ -1,55 +1,40 @@
 [project]
-name = "rag-cost-governor"
-version = "0.1.0"
-description = "Cost-governed multi-agent RAG over SEC 10-K filings"
+name = "filings"
+version = "0.2.0"
+description = "Which retrieval method finds the right fact in SEC filings, and a checker for the numbers AI writes about them"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.15"
 license = { file = "LICENSE" }
 authors = [{ name = "Nikita Yuryev" }]
 dependencies = [
-    "langgraph>=0.2",
-    "langchain-core>=0.3",
-    "qdrant-client>=1.12",
     "fastembed>=0.4",
-    "prometheus-client>=0.21",
-    "pydantic>=2.9",
-    "pydantic-settings>=2.6",
+    "lxml>=5",
+    "numpy>=1.26",
     "requests>=2.32",
 ]
 
 [project.optional-dependencies]
-openai = ["langchain-openai>=0.2"]
-anthropic = ["anthropic>=0.40"]
-dev = [
-    "pytest>=8",
-    "ruff>=0.8",
-    "mypy>=1.13",
-]
+dev = ["pytest>=8", "ruff>=0.8"]
 
 [project.scripts]
-rag-cost-governor = "rag_cost_governor.cli:main"
+filings = "filings.cli:main"
 
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+filings = ["static/*"]
+
 [tool.ruff]
 line-length = 100
-target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501"]
-
-[tool.mypy]
-python_version = "3.11"
-strict = false
-ignore_missing_imports = true
-packages = ["rag_cost_governor"]
-mypy_path = "src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
