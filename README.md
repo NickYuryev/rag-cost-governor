@@ -19,23 +19,14 @@ The model only reads. Code decides every verdict, using the figures each company
 
 ```mermaid
 flowchart TB
-    subgraph setup["Once, before any check"]
-        direction LR
-        sec["SEC EDGAR<br/>60 annual reports, 20 companies"] --> parse["Read the XBRL tags<br/>company, measure, segment, period, value"]
-        parse --> facts[("SQLite<br/>74,849 tagged facts")]
-    end
-
-    subgraph check["Each check"]
-        direction TB
-        draft["Your draft"] --> reader["Reader: Claude Haiku 5.5<br/>lists each figure, judges nothing"]
-        reader --> guard{"Is it in the draft,<br/>word for word?"}
-        guard -- yes --> lookup["Lookup, plain code<br/>finds the tagged fact and compares"]
-        lookup --> verdict["Confirmed, wrong, out of date,<br/>needs detail or can't confirm,<br/>with a reason and a link to the filing"]
-        guard -- no --> cant["Can't confirm"]
-        draft -. "figures the reader missed" .-> missed["Not checked"]
-    end
-
+    draft["Your draft"] --> reader["<b>Reader</b> (Claude Haiku 5.5)<br/>lists the figures"]
+    sec["60 annual reports<br/>from the SEC"] -- "loaded once" --> facts[("Tagged facts<br/>in SQLite")]
+    reader --> guard["<b>Word-for-word check</b> (code)<br/>is it really in the draft?"]
+    guard -- yes --> lookup["<b>Filing lookup</b> (code)<br/>compares with the tagged fact"]
     facts --> lookup
+    guard -- no --> cant["Can't confirm"]
+    lookup --> verdict["Verdict, reason<br/>and link to the filing"]
+    draft -. "figures the reader missed" .-> missed["Not checked"]
 ```
 
 1. A small model (Claude Haiku 5.5) reads the draft and lists the claims. It does not judge them.
