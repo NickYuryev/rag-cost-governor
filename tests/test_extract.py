@@ -1,5 +1,6 @@
 import json
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import ThreadingHTTPServer
@@ -88,19 +89,64 @@ def call(url, body=None, **headers):
         return e.code, e.read().decode()
 
 
+APP = {"X_App": "1", "Content_Type": "application/json"}
+
+
 def test_other_websites_cannot_use_the_server(site):
-    assert call(site + "/api/info", Host="evil.com")[0] == 403
-    assert call(site + "/api/check", {"draft": "x"}, Content_Type="text/plain")[0] == 403
+    assert call(site + "/api/info", Host="evil.com", X_App="1")[0] == 403
+    assert call(site + "/api/info")[0] == 403  # no custom header: a plain link or form from another site
+    assert call(site + "/api/check", {"draft": "x"}, X_App="1", Content_Type="text/plain")[0] == 403
     assert call(site + "/../pyproject.toml")[0] == 404
+    assert "script-src 'self';" in urllib.request.urlopen(site + "/").headers["Content-Security-Policy"]
+
+
+def finish(site, body):
+    job = json.loads(body)["job"]
+    for _ in range(100):
+        status, out = call(f"{site}/api/job?id={job}", X_App="1")
+        out = json.loads(out)
+        if out["state"] != "running":
+            return out
+        time.sleep(0.05)
+    pytest.fail("the check did not finish")
 
 
 def test_example_works_without_a_key(site, monkeypatch):
     monkeypatch.setattr(llm, "chat", lambda *a, **k: pytest.fail("called the model"))
     example = json.loads((web.STATIC / "example.json").read_text())["draft"]
-    status, body = call(site + "/api/check", {"draft": example}, Content_Type="application/json")
-    got = [v["status"] for v in json.loads(body)["verdicts"]]
-    assert status == 200
+    status, body = call(site + "/api/check", {"draft": example}, **APP)
+    assert status == 202
+    out = finish(site, body)
+    got = [v["status"] for v in out["result"]["verdicts"]]
     assert got == ["confirmed", "confirmed", "wrong", "wrong", "wrong", "confirmed", "confirmed", "wrong"]
+    kinds = [e["kind"] for e in out["events"]]  # the page draws these: they must cover every figure
+    assert kinds[:3] == ["start", "read", "listed"] and kinds.count("verdict") == 8 and kinds[-1] == "missed"
+
+
+def test_a_failed_check_says_why(site, monkeypatch):
+    monkeypatch.setattr(web, "run_check", lambda *a: (_ for _ in ()).throw(llm.NoKey("Add OPENROUTER_API_KEY to .env first.")))
+    out = finish(site, call(site + "/api/check", {"draft": "Apple made $1."}, **APP)[1])
+    assert out["state"] == "error" and "OPENROUTER_API_KEY" in out["error"]
+    assert call(site + "/api/job?id=nope", X_App="1")[0] == 404
+
+
+@pytest.mark.parametrize("body, ok", [
+    ({"model": "qwen/qwen3.7-flash", "max_usd": 2}, True),
+    ({"model": "someone/else", "max_usd": 2}, False),
+    ({"model": "qwen/qwen3.7-flash", "max_usd": 0}, False),
+    ({"model": "qwen/qwen3.7-flash", "max_usd": "2"}, False),
+    ({"model": "qwen/qwen3.7-flash", "max_usd": 2, "OPENROUTER_API_KEY": "sk-x"}, True),
+])
+def test_settings_are_checked_and_never_touch_the_key(site, monkeypatch, tmp_path, body, ok):
+    monkeypatch.setattr(llm, "DATA", tmp_path)
+    monkeypatch.delenv("FILINGS_MODEL", raising=False)
+    monkeypatch.delenv("FILINGS_MAX_USD", raising=False)
+    status, out = call(site + "/api/settings", body, **APP)
+    assert (status == 200) == ok
+    saved = json.loads((tmp_path / "settings.json").read_text()) if ok else {}
+    assert "OPENROUTER_API_KEY" not in saved
+    if ok:
+        assert llm.model() == "qwen/qwen3.7-flash" and llm.max_usd() == 2.0
 
 
 def test_long_drafts_are_read_in_parts():
@@ -121,3 +167,8 @@ def test_a_sentence_number_out_of_range_is_not_trusted():
 def test_hedge_words_are_left_in_the_sentence():
     c = extract.from_json([{"s": 1, "amount": "about $10.80 per share"}], ["EPS was about $10.80 per share."])[0]
     assert c.amount == "$10.80"
+
+
+def test_figures_in_other_currencies_are_listed_as_not_checked():
+    missed = extract.numbers_missed("Spotify made €15.7 billion, up from 13.2 billion euros, a 30% margin.", [])
+    assert missed == ["€15.7 billion", "13.2 billion", "30%"]

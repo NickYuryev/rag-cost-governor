@@ -117,3 +117,19 @@ def test_segment_without_the_company_name():
     from filings.facts import match_segment
     assert match_segment("U.S.", {"Walmart US", "Walmart International", "Sam's Club US"}) == {"Walmart US"}
     assert match_segment("International", {"Walmart US", "Walmart International"}) == {"Walmart International"}
+
+
+@pytest.mark.parametrize("draft, amount, status", [
+    ("Microsoft revenue grew in fiscal 2026. It brought in $331.8 billion.", "$331.8 billion", "confirmed"),
+    ("Microsoft revenue grew in fiscal 2026. It brought in $281.7 billion.", "$281.7 billion", "wrong"),
+    ("Microsoft revenue grew. It brought in $331.8 billion.", "$331.8 billion", "unclear"),
+])
+def test_a_year_named_earlier_in_the_paragraph_is_used(db, draft, amount, status):
+    s = draft.split(". ")[1]
+    assert check(Claim(s, amount, "", "MSFT", "revenue", "", "", 0), db, draft).status == status
+
+
+def test_a_two_digit_figure_from_another_year_is_explained(db):
+    s = "Microsoft revenue was $0.28 trillion in fiscal 2026."
+    v = check(Claim(s, "$0.28 trillion", "", "MSFT", "revenue", "", "fiscal 2026", 2026), db, s)
+    assert v.status == "wrong" and v.reason.startswith("Wrong year")

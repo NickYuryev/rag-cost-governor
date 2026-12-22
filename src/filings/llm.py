@@ -25,9 +25,28 @@ class NoKey(RuntimeError):
     pass
 
 
+SETTINGS = ("FILINGS_MODEL", "FILINGS_MAX_USD")  # what the page may change; never the key
+
+
+def settings() -> dict:
+    path = DATA / "settings.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def save_settings(new: dict) -> None:
+    with _lock:
+        DATA.mkdir(parents=True, exist_ok=True)
+        tmp = DATA / "settings.tmp"
+        tmp.write_text(json.dumps({**settings(), **{k: v for k, v in new.items() if k in SETTINGS}}))
+        tmp.replace(DATA / "settings.json")
+
+
 def _env(name: str, default: str = "") -> str:
+    """The environment wins, then what was saved on the page, then .env."""
     if name in os.environ:
         return os.environ[name]
+    if name in SETTINGS and settings().get(name):
+        return str(settings()[name])
     path = Path(".env")
     if path.exists():
         for line in path.read_text().splitlines():
@@ -39,6 +58,10 @@ def _env(name: str, default: str = "") -> str:
 
 def model() -> str:
     return _env("FILINGS_MODEL", "anthropic/claude-haiku-5.5")
+
+
+def max_usd() -> float:
+    return float(_env("FILINGS_MAX_USD", "4"))
 
 
 def has_key() -> bool:
@@ -73,7 +96,7 @@ def chat(messages: list[dict], usage: Usage, max_tokens: int = 1500, **extra) ->
     key = _env("OPENROUTER_API_KEY")
     if not key:
         raise NoKey("Add OPENROUTER_API_KEY to .env first.")
-    cap = float(_env("FILINGS_MAX_USD", "4"))
+    cap = max_usd()
     if spent() >= cap:
         raise OverBudget(f"Spend cap reached (${cap:.2f}). Raise FILINGS_MAX_USD to go on.")
     body = {"model": model(), "messages": messages, "max_tokens": max_tokens, "temperature": 0,

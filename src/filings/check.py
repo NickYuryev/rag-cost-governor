@@ -13,6 +13,7 @@ from datetime import date
 from .facts import METRICS, Reported, match_segment, net_sales, reported
 
 CONFIRMED, OUTDATED, WRONG, UNCLEAR, UNKNOWN = "confirmed", "outdated", "wrong", "unclear", "unconfirmed"
+NOT_IN_DRAFT = "This claim does not appear word for word in the draft."
 SCALES = {"trillion": 1e12, "tn": 1e12, "t": 1e12, "billion": 1e9, "bn": 1e9, "b": 1e9,
           "million": 1e6, "mn": 1e6, "m": 1e6, "thousand": 1e3, "k": 1e3}
 AMOUNT = re.compile(
@@ -108,9 +109,13 @@ def _stated_year(claim: Claim, draft: str) -> tuple[int | None, bool]:
     years = [int(y) for y in re.findall(r"(?<![\d$.,])(20\d\d)\b(?![,.]\d)", said)]
     years += [2000 + int(y) for y in re.findall(r"\bFY\s?'?(\d\d)\b", said, re.I)]
     back = 1 if re.search(r"earlier|before|prior|previous|preceding", claim.period, re.I) else 0
-    if not years or claim.year != max(years) - back:
-        return None, False
-    return claim.year, bool(re.search(fiscal, said, re.I))
+    if years and claim.year == max(years) - back:
+        return claim.year, bool(re.search(fiscal, said, re.I))
+    # No period at all ("net income fell to $3.8 billion"): the year named last before it in the paragraph
+    near = re.findall(r"(?<![\d$.,])(20\d\d)\b(?![,.]\d)", said)
+    if not claim.period.strip() and near:
+        return int(near[-1]), bool(re.search(fiscal, said, re.I))
+    return None, False
 
 
 def _near(claim: Claim) -> str:
@@ -137,7 +142,7 @@ def check(claim: Claim, db: sqlite3.Connection, draft: str | None = None) -> Ver
 
     # Nothing the model says is trusted unless the draft contains it.
     if any(x not in draft for x in (claim.sentence, claim.period)) or claim.amount not in claim.sentence:
-        return v(UNKNOWN, "This claim does not appear word for word in the draft.")
+        return v(UNKNOWN, NOT_IN_DRAFT)
     amount = parse_amount(claim.amount)
     if amount is None:
         return v(UNKNOWN, "Could not read this as a number.")
@@ -265,14 +270,15 @@ def _check_growth(claim, amount, mine, year, said_fiscal, filer, v) -> Verdict:
 
 def _explain(amount, rows, db, claim, year, segments) -> tuple[str, Reported] | None:
     """Work out what the number really is, if it is a real number with the wrong label."""
-    if amount.digits < 3:
-        return None  # "$12 billion" matches too many things by chance
     m = claim.metric
     if m in SIGNED and _is_loss(claim):
         rows = [r for r in rows if r.value < 0]
+    # Same company, measure and part of the business in another year: unlikely by chance even at two digits
     for r in rows:
-        if r.segment in segments and r.fiscal_year != year and amount.fits(r.value):
+        if amount.digits >= 2 and r.segment in segments and r.fiscal_year != year and amount.fits(r.value):
             return f"Wrong year: {money(r.value, r.unit)} is {_year_label(r)}.", r
+    if amount.digits < 3:
+        return None  # "$12 billion" matches too many other things by chance
     for r in rows:
         if r.segment not in segments and r.fiscal_year == year and amount.fits(r.value):
             whose = r.segment or "the whole company"

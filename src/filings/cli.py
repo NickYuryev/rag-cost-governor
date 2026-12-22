@@ -20,6 +20,7 @@ def main() -> None:
     c.add_argument("file", help="a text file, or - to read from the terminal")
     w = sub.add_parser("web", help="open the checker as a web page")
     w.add_argument("--port", type=int, default=4100)
+    sub.add_parser("app", help="open the checker in your browser on a free port")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -28,10 +29,10 @@ def main() -> None:
 
     if args.cmd == "build":
         return index.build(args.tickers or index.TICKERS, args.years, vectors=not args.no_vectors)
-    if args.cmd == "web":
+    if args.cmd in ("web", "app"):
         from .web import serve
 
-        return serve(args.port)
+        return serve(args.port, open_browser=False) if args.cmd == "web" else serve(0, open_browser=True)
     db = index.connect()
     try:
         if args.cmd == "ask":

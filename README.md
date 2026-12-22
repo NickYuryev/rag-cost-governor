@@ -2,9 +2,10 @@
 
 Checks the numbers in a draft about a US company against what that company filed with the SEC.
 
-AI now writes a lot of first drafts of financial text. Someone still has to sign them off, and the errors are
-hard to see: the number is often real, but belongs to another year, segment or share count. This tool reads a
-draft, looks up every figure, and says what is wrong and where the right number is in the filing.
+AI now writes a lot of first drafts of financial text. Someone still has to check every number before signing them
+off, which is slow, and the errors are hard to see: the number is often real, but belongs to another year, segment or
+share count. This tool reads a draft, looks up the figures, and says what is wrong and where the right number is in the
+filing.
 
 | Draft says | Verdict |
 |---|---|
@@ -13,6 +14,29 @@ draft, looks up every figure, and says what is wrong and where the right number 
 | Microsoft's capital expenditure reached $115.9 billion in fiscal 2025 | **Wrong year.** That is fiscal 2026. Fiscal 2025 was $64.55 billion. |
 
 ## How it works
+
+The model only reads. Code decides every verdict, using the figures each company tagged in its own filings.
+
+```mermaid
+flowchart TB
+    subgraph setup["Once, before any check"]
+        direction LR
+        sec["SEC EDGAR<br/>60 annual reports, 20 companies"] --> parse["Read the XBRL tags<br/>company, measure, segment, period, value"]
+        parse --> facts[("SQLite<br/>74,849 tagged facts")]
+    end
+
+    subgraph check["Each check"]
+        direction TB
+        draft["Your draft"] --> reader["Reader: Claude Haiku 5.5<br/>lists each figure, judges nothing"]
+        reader --> guard{"Is it in the draft,<br/>word for word?"}
+        guard -- yes --> lookup["Lookup, plain code<br/>finds the tagged fact and compares"]
+        lookup --> verdict["Confirmed, wrong, out of date,<br/>needs detail or can't confirm,<br/>with a reason and a link to the filing"]
+        guard -- no --> cant["Can't confirm"]
+        draft -. "figures the reader missed" .-> missed["Not checked"]
+    end
+
+    facts --> lookup
+```
 
 1. A small model (Claude Haiku 5.5) reads the draft and lists the claims. It does not judge them.
 2. Code checks that each claim is in the draft word for word, then looks the figure up in the tags companies add to their own filings.
@@ -125,7 +149,8 @@ Needs Python 3.12.
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/filings build --no-vectors   # downloads 60 filings, about 170 MB
-.venv/bin/filings web                  # http://localhost:4100
+.venv/bin/filings app                  # opens the page in your browser on a free port
+.venv/bin/filings web                  # or on http://localhost:4100
 ```
 
 The example on the page works without a key. For your own drafts, copy `.env.example` to `.env` and add an OpenRouter key.
