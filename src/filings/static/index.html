@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Check the figures in a draft about a US company against its SEC filings.">
+<meta name="color-scheme" content="light dark">
+<title>Filing check</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.5 9.2l1.8 1.8 3.4-3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Filing check</span>
+    </div>
+
+    <nav class="views" aria-label="Views">
+      <a href="#check" data-view="check">Check</a>
+      <a href="#companies" data-view="companies">Companies</a>
+      <a href="#settings" data-view="settings">Settings</a>
+    </nav>
+    <hr>
+
+    <button id="go" class="primary" type="button" disabled>Check draft</button>
+    <p id="state" class="state" role="status" aria-live="polite">Starting</p>
+
+    <dl id="counts" class="counts" hidden>
+      <div class="wrong"><dt>Wrong</dt><dd data-n="wrong">0</dd></div>
+      <div class="outdated"><dt>Out of date</dt><dd data-n="outdated">0</dd></div>
+      <div class="unclear"><dt>Needs detail</dt><dd data-n="unclear">0</dd></div>
+      <div class="unconfirmed"><dt>Can’t confirm</dt><dd data-n="unconfirmed">0</dd></div>
+      <div class="confirmed"><dt>Confirmed</dt><dd data-n="confirmed">0</dd></div>
+      <div class="missed"><dt>Not checked</dt><dd data-n="missed">0</dd></div>
+    </dl>
+
+    <dl class="spend">
+      <div><dt>This check</dt><dd id="cost">None yet</dd></div>
+      <div><dt>Spent so far</dt><dd id="spent">Loading</dd></div>
+    </dl>
+
+    <p id="keynote" class="keynote"></p>
+  </aside>
+
+  <main class="stage">
+    <section id="view-check" class="view" aria-labelledby="flow-title">
+      <figure class="flow">
+        <h1 id="flow-title" class="visually-hidden">How your draft is checked</h1>
+        <div class="flow-scroll"><svg id="flow" viewBox="0 0 840 250" role="group" aria-label="Each figure’s path through the checker"></svg></div>
+        <figcaption id="latest">Each figure is listed from your draft, checked word for word, then looked up in the company’s filings. <span class="wide-only">Click a step or a box for more.</span></figcaption>
+        <div id="card" class="card" role="dialog" aria-labelledby="card-title" hidden>
+          <div class="card-top"><h2 id="card-title"></h2><button id="card-close" class="quiet" type="button" aria-label="Close">Close</button></div>
+          <p id="card-what"></p>
+          <dl id="card-numbers" class="card-numbers"></dl>
+        </div>
+      </figure>
+
+      <div class="work">
+        <section class="pane" aria-labelledby="draft-title">
+          <div class="pane-top">
+            <h2 id="draft-title">Draft</h2>
+            <div class="pane-actions">
+              <button id="example" class="quiet" type="button">Try the example</button>
+              <button id="edit" class="quiet" type="button" hidden>Edit draft</button>
+            </div>
+          </div>
+          <textarea id="input" aria-label="Draft to check" placeholder="Paste a draft about one of the companies listed under Companies." spellcheck="false"></textarea>
+          <div id="marked" class="draft" hidden></div>
+          <p class="hint">Press <kbd>⌘</kbd> <kbd>Return</kbd> to check</p>
+        </section>
+
+        <section class="pane" aria-labelledby="summary" aria-live="polite">
+          <div class="pane-top">
+            <h2 id="summary">Results</h2>
+            <button id="show-all" class="quiet" type="button" hidden>Show all</button>
+          </div>
+          <p id="note" class="note">Results show here. Paste a draft and press Check draft, or try the example.</p>
+          <ol id="list" class="results"></ol>
+        </section>
+      </div>
+    </section>
+
+    <section id="view-companies" class="view" aria-labelledby="companies-title" hidden>
+      <h1 id="companies-title">Companies you can check</h1>
+      <p class="lead">Full-year figures from each company’s last three 10-K filings. <span id="fact-count"></span></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Company</th><th scope="col">Ticker</th><th scope="col">Fiscal years</th><th scope="col" class="num">Filings</th></tr></thead>
+          <tbody id="company-rows"></tbody>
+        </table>
+      </div>
+      <p class="lead">To add a company, run <code>filings build --tickers XYZ --no-vectors</code> in the project folder. It downloads that company’s filings, which takes about a minute.</p>
+    </section>
+
+    <section id="view-settings" class="view" aria-labelledby="settings-title" hidden>
+      <h1 id="settings-title">Settings</h1>
+      <form id="settings-form" class="settings" novalidate>
+        <fieldset>
+          <legend>Model that reads the draft</legend>
+          <p class="lead">It only lists the figures. Code decides every verdict, so a weaker model misses more but never gets a wrong figure confirmed. Results below are from 80 wrong figures checked by hand.</p>
+          <div id="readers" class="readers"></div>
+        </fieldset>
+        <label class="field">
+          <span>Spending cap, in US dollars</span>
+          <input id="cap" type="number" min="0.1" max="100" step="0.1" inputmode="decimal" required>
+          <span id="cap-help" class="help">Checks stop once this much has been spent.</span>
+        </label>
+        <div class="form-end">
+          <button id="save" class="primary" type="submit">Save settings</button>
+          <p id="saved" class="state" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </section>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
